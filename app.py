@@ -24,8 +24,6 @@ ss.setdefault("results", {})
 def to_csv_bytes(df):
     return df.to_csv(index=False).encode("utf-8-sig")
 
-
-# =============================================================================== barra lateral
 with st.sidebar:
     st.header("1. Datos")
     source = st.radio("Origen de los datos", ["Subir archivo (CSV / Excel)", "Datos sintéticos de demostración"])
@@ -76,7 +74,6 @@ with st.sidebar:
 
 df = ss.df
 
-# =============================================================================== entrenamiento
 def train_many(dim_list):
     bar = st.progress(0.0, text="Entrenando…")
     for i, d in enumerate(dim_list):
@@ -95,7 +92,6 @@ if df is not None and (run_one or run_all):
     else:
         train_many([dim_sel] if run_one else dims)
 
-# =============================================================================== pestañas
 tab_data, tab_res, tab_pred, tab_info = st.tabs(["Datos", "Resultados", "Predecir atleta", "Cómo funciona"])
 
 with tab_data:
@@ -122,7 +118,6 @@ with tab_res:
     if not res:
         st.info("Entrena una dimensión desde la barra lateral para ver los resultados.")
     else:
-        # ---- resumen de dimensiones
         st.subheader("Resumen del stacking por dimensión")
         rows = []
         for d, r in res.items():
@@ -140,7 +135,6 @@ with tab_res:
         st.caption("Criterios de aceptación: " + " · ".join(f"{k} > {v:.2f}" for k, v in ACCEPTANCE.items())
                    + ". Precision, recall, F1 y ROC-AUC son macro-promedio de las clases.")
 
-        # ---- detalle de una dimensión
         st.divider()
         d = st.selectbox("Ver detalle de", list(res.keys()))
         r = res[d]
@@ -178,7 +172,6 @@ with tab_res:
                     ax2.text(j, i, v, ha="center", va="center", color="white" if v > mx / 2 else "black")
             fig2.tight_layout(); st.pyplot(fig2)
 
-        # ---- curva ROC
         st.subheader("Curva ROC")
         rd = r["roc"]
         c_left, c_right = st.columns(2)
@@ -210,7 +203,6 @@ with tab_res:
                    "rendimiento: cuanto más se acerca a la esquina superior izquierda y mayor es el AUC, mejor discrimina. "
                    "Una curva cercana a la diagonal equivale a adivinar al azar.")
 
-        # ---- curvas de pérdida del entrenamiento
         st.subheader("Curvas de pérdida del entrenamiento")
         lcs = r.get("loss_curves", {})
         if lcs:
@@ -233,7 +225,6 @@ with tab_res:
                        "sobreajustando (memorizando los datos). Solo se muestran los modelos que aprenden por iteraciones "
                        "(XGBoost, LightGBM, Gradient Boosting y Red Neuronal).")
 
-        # ---- curva de aprendizaje del stacking
         st.subheader("Curva de aprendizaje del stacking")
         if st.button("Calcular curva de aprendizaje (tarda unos minutos)", key=f"lc_{d}"):
             with st.spinner("Entrenando el stacking con distintos tamaños de muestra…"):
