@@ -32,7 +32,6 @@ from xgboost import XGBClassifier
 
 warnings.filterwarnings("ignore")
 
-# ----------------------------------------------------------------------------- configuración
 FEATURES = {
     "peso_kg": "Peso corporal (kg)",
     "talla_cm": "Talla (cm)",
@@ -59,8 +58,6 @@ BASE_MODEL_NAMES = ["XGBoost", "Random Forest", "SVM", "LightGBM",
 STACK_NAME = "Stacking (metamodelo XGBoost)"
 LEVEL_LABELS = {2: ["Bajo", "Alto"], 3: ["Bajo", "Medio", "Alto"]}
 
-
-# ----------------------------------------------------------------------------- 1) limpieza
 def clean_dataframe(df: pd.DataFrame):
     """Limpieza básica: nombres de columnas, tipos numéricos, duplicados, filas vacías, IMC."""
     raw_rows = len(df)
@@ -93,7 +90,6 @@ def clean_dataframe(df: pd.DataFrame):
     }
     return df, report
 
-
 class IQRClipper(BaseEstimator, TransformerMixin):
     """Preprocesamiento: limita valores atípicos con el criterio del rango intercuartil (ajustado solo con train)."""
 
@@ -111,8 +107,6 @@ class IQRClipper(BaseEstimator, TransformerMixin):
     def transform(self, X):
         return np.clip(np.asarray(X, dtype=float), self.low_, self.high_)
 
-
-# ----------------------------------------------------------------------------- 2) variable objetivo
 def make_levels(series: pd.Series, higher_is_better=True, n_levels=3):
     """Convierte una prueba numérica en niveles (Bajo/Medio/Alto) por cuantiles."""
     s = pd.to_numeric(series, errors="coerce")
@@ -120,7 +114,6 @@ def make_levels(series: pd.Series, higher_is_better=True, n_levels=3):
     ranks = s.rank(method="first")
     lv = pd.qcut(ranks, n_levels, labels=LEVEL_LABELS[n_levels])
     return lv.astype(object).where(s.notna())
-
 
 def get_target(df, dim, n_levels):
     cfg = DIMENSIONS[dim]
@@ -131,12 +124,9 @@ def get_target(df, dim, n_levels):
             f"{cfg['test']} dividido en {n_levels} niveles por cuantiles"
     return None, None
 
-
 def available_dimensions(df):
     return [d for d, c in DIMENSIONS.items() if c["col"] in df.columns or c["level_col"] in df.columns]
 
-
-# ----------------------------------------------------------------------------- 3) modelos
 def build_base_models(seed=42):
     return {
         "XGBoost": XGBClassifier(n_estimators=150, max_depth=3, learning_rate=0.1, subsample=0.9,
@@ -169,8 +159,6 @@ def build_pipeline(model_names, n_features, k_features, cv, seed=42):
     ]
     return Pipeline(pre + [("stack", stack)])
 
-
-# ----------------------------------------------------------------------------- 4b) curvas de entrenamiento
 def compute_loss_curves(Xtr_t, y_tr, n_classes, seed=42, n_epochs_mlp=150):
     """Pérdida (log-loss) de entrenamiento vs validación por iteración, para los modelos iterativos.
     Se usa una validación interna apartada del 20% del train; el conjunto de test NO interviene."""
@@ -220,7 +208,6 @@ def compute_loss_curves(Xtr_t, y_tr, n_classes, seed=42, n_epochs_mlp=150):
         pass
     return curves
 
-
 def compute_learning_curve(result, sizes=(0.2, 0.4, 0.6, 0.8, 1.0), folds=3):
     """Curva de aprendizaje del stacking: F1 macro (train vs validación) según la cantidad de atletas de entrenamiento.
     Solo usa los datos de entrenamiento. Usa 3 folds internos en el stacking para que sea más rápido."""
@@ -233,8 +220,6 @@ def compute_learning_curve(result, sizes=(0.2, 0.4, 0.6, 0.8, 1.0), folds=3):
     return {"n": n.tolist(), "train_mean": tr.mean(1).tolist(), "train_std": tr.std(1).tolist(),
             "val_mean": va.mean(1).tolist(), "val_std": va.std(1).tolist()}
 
-
-# ----------------------------------------------------------------------------- 4) entrenamiento y evaluación
 def _auc(y_true, proba):
     try:
         if proba.shape[1] == 2:
@@ -242,7 +227,6 @@ def _auc(y_true, proba):
         return roc_auc_score(y_true, proba, multi_class="ovr", average="macro")
     except ValueError:
         return float("nan")
-
 
 def roc_data(y_true, proba):
     """Curvas ROC uno-contra-resto por clase y curva macro-promedio.
@@ -263,7 +247,6 @@ def roc_data(y_true, proba):
         per_class = {1: per_class[1]}
     return {"clases": per_class, "macro": macro}
 
-
 def _metrics(y_true, y_pred):
     return {
         "Accuracy": accuracy_score(y_true, y_pred),
@@ -271,7 +254,6 @@ def _metrics(y_true, y_pred):
         "Recall": recall_score(y_true, y_pred, average="macro", zero_division=0),
         "F1-Score": f1_score(y_true, y_pred, average="macro", zero_division=0),
     }
-
 
 def train_dimension(df, dim, features, k_features=7, n_levels=3, test_size=0.2, cv=5,
                     model_names=None, seed=42):
@@ -335,7 +317,6 @@ def train_dimension(df, dim, features, k_features=7, n_levels=3, test_size=0.2, 
         "defaults": data.median(numeric_only=True).to_dict(),
     }
 
-
 def predict_athlete(result, values: dict):
     """Predice el nivel de rendimiento de un atleta a partir de sus indicadores morfológicos."""
     values = dict(values)
@@ -346,8 +327,6 @@ def predict_athlete(result, values: dict):
     classes = result["label_encoder"].inverse_transform(np.arange(len(proba)))
     return classes[int(np.argmax(proba))], {c: float(p) for c, p in zip(classes, proba)}
 
-
-# ----------------------------------------------------------------------------- datos de demostración
 def generate_demo_data(n=240, seed=7):
     """Datos SINTÉTICOS solo para probar la aplicación. No son datos reales de atletas."""
     rng = np.random.RandomState(seed)
@@ -371,7 +350,6 @@ def generate_demo_data(n=240, seed=7):
         "sprint_s": sprint.round(2), "sit_reach_cm": sit.round(1),
         "fuerza_kg": fuerza.round(1), "yoyo_m": (np.round(yoyo / 40) * 40).astype(int),
     })
-
 
 def template_dataframe():
     return generate_demo_data(n=3, seed=1).assign(codigo=["A001", "A002", "A003"])
