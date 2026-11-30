@@ -21,9 +21,8 @@ Los archivos `.py` deben estar en la misma carpeta.
 | Pruebas (numéricas) | `sprint_s`, `sit_reach_cm`, `fuerza_kg`, `yoyo_m` |
 | Niveles ya definidos (opcional) | `nivel_velocidad`, `nivel_flexibilidad`, `nivel_fuerza`, `nivel_resistencia` |
 
-Descarga la plantilla desde la barra lateral de la app. Si hay columna de nivel, se usa en lugar de la prueba numérica.
+Descarga la plantilla desde la barra lateral de la App Si hay columna de nivel, se usa en lugar de la prueba numérica.
 
 ## Notas
-- Los datos de demostración son **sintéticos**; no sirven para resultados de la tesis.
 - Todo el preprocesamiento se ajusta solo con los datos de entrenamiento (sin fuga de información).
 - Precision, recall, F1 y ROC-AUC son macro-promedio de las clases (ROC uno-contra-resto), calculadas sobre el conjunto de test.
